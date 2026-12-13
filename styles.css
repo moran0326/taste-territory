@@ -405,3 +405,13 @@ html[data-map-keyboard] .map-world.smooth,html[data-map-keyboard] .sheet-arrivin
 .territory-page .summit-label b{font-size:11px;line-height:1.1}
 .territory-page .summit-label small{font-size:9px;color:#e8e0ef}
 .territory-page .summit-label:hover,.territory-page .summit-label:focus-visible{outline:2px solid currentColor}
+
+/* Territory's continuous particle surface and camera mode. */
+.map-stage{background:#090d0e}
+.map-stage.map-rotating{cursor:move}
+.map-stage.map-rotating.dragging{cursor:grabbing}
+.map-controls .map-orbit[aria-pressed="true"]{background:#dfff87;color:#161f12;border-color:#dfff87}
+.map-stage .world-region,.map-stage .summit-label{background:#101716e8;border-color:#aebdaf53}
+.map-stage .region-label{color:#d0dbd4}
+.map-stage .art-title{color:#bdd9c55c}
+.map-stage .relief-key{color:#cbd7ce}
