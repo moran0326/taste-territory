@@ -1,5 +1,5 @@
 import { createFootprints, periods, periodName } from './territory-relief.js?v=3';
-import { drawTerrain, mapView, projectMap, groundPoint, surfacePoint, elevationPixels, albumAnchor } from './territory-particles.js?v=3';
+import { drawTerrain, mapView, projectMap, groundPoint, surfacePoint, elevationPixels, albumAnchor } from './territory-particles.js?v=4';
 import { loadProduct } from './load-product.js';
 import { createListeningJournal } from './listening-journal.js?v=integrated-1';
 import { HomeMemories } from './home-memories.js';
@@ -117,7 +117,7 @@ function updateRelief(stage,moving=false,grain=0){
   input.value=peel;
   input.setAttribute('aria-valuetext',`${peel}% of ${periodName(state.comparison)} revealed`);
   $('.peel-controls button',stage).textContent=peel?'Close comparison':'Peel to compare';
-  $('.art-title strong',stage).textContent=periodName(state.year);
+  $('.art-title strong',stage).textContent=periodName(peel===100?state.comparison:state.year);
   $('#surface-period-name').textContent=periodName(state.year);
   $('#past-period-name').textContent=periodName(state.comparison);
 }

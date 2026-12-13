@@ -184,13 +184,13 @@ export function drawTerrain(canvas, product, footprints, view, camera, period, c
   if (!canvases.has(canvas)) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return false;
-    canvases.set(canvas, { ctx, bins: shades.map(() => []), pastBins: shades.map(() => []) });
+    canvases.set(canvas, { ctx, groundBins: shades.map(() => []), bins: shades.map(() => []), pastBins: shades.map(() => []) });
   }
   if (!worlds.has(product)) worlds.set(product, buildWorld(product));
   const world = worlds.get(product);
   const current = periodDensity(world, product, footprints, period);
   const older = peel ? periodDensity(world, product, footprints, comparison) : null;
-  const { ctx, bins, pastBins } = canvases.get(canvas);
+  const { ctx, groundBins, bins, pastBins } = canvases.get(canvas);
   const { width, height, yawCos, yawSin, cos, sin, scale } = view;
   const pixelBudget = moving ? 800000 : 1700000;
   const ratio = Math.min(1.7, globalThis.devicePixelRatio || 1, Math.sqrt(pixelBudget / (width * height)));
@@ -200,7 +200,7 @@ export function drawTerrain(canvas, product, footprints, view, camera, period, c
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#090d0e';
   ctx.fillRect(0, 0, width, height);
-  scatterGround(view,camera,bins);
+  scatterGround(view,camera,groundBins);
   const flow = ease((scale - .32) / .64);
   const split = ease((scale - .62) / .76);
   const lift = scale / (1 + .64 * scale);
@@ -223,23 +223,25 @@ export function drawTerrain(canvas, product, footprints, view, camera, period, c
     const x = midX + dx * yawCos - dy * yawSin;
     const planeY = midY + (dx * yawSin + dy * yawCos) * cos;
     const y = planeY - wz * lift * sin;
-    if (x < -5 || x > width + 5 || y < -5 || y > height + 96) return;
-    const tone = Math.round(p.hue * 31) * 8;
-    const light = Math.round(clamp(p.light + .10 * flow + .07 * Math.cos(wx / 315 + wy / 427)) * 7);
-    const size = p.size * (step === 2 ? 1.15 : 1) * (1 + .20 * flow) * Math.sqrt(fade);
-    const base = (.32 + .10 * (1 - flow)) * p.edge;
-    if (older && (peel === 100 || x < seam) && p.rank < base + pastDensity * .56 * p.edge) {
-      pastBins[tone + light].push(x, y + 5, size);
-    }
-    if (peel === 100 || p.rank >= base + density * .56 * p.edge) return;
-    if (older && x < seam) {
-      const angle = (seam - x) / curlRadius;
-      if (angle < 2.90) {
+    if (x < -5 || x > width + 5 || y < -8 || y > height + 480) return;
+    function deposit(activity, groups, folded) {
+      const load = ease(activity);
+      if (p.rank >= (.065 + .92 * load) * p.edge) return;
+      const mound = load * (110 + 250 * (1 - p.rank)) * lift;
+      const py = y - mound * sin;
+      const shade = Math.round(p.hue * 31) * 8;
+      const light = Math.round(clamp(.48*p.light + .66*load + .08*flow) * 7);
+      const size = p.size * (.64 + 1.42*load) * Math.sqrt(fade) * (step === 2 ? 1.15 : 1);
+      if (folded) {
+        const angle = (seam - x) / curlRadius;
+        if (angle >= 2.90) return;
         const fx = seam - Math.sin(angle) * curlRadius + Math.sin(angle) * wz * lift * .19;
-        const fy = planeY - (Math.cos(angle) * wz * lift + curlRadius * (1 - Math.cos(angle))) * sin;
-        bins[tone + Math.min(7, light + 2)].push(fx, fy, size * 1.12);
-      }
-    } else bins[tone + light].push(x, y, size);
+        const fy = planeY - (Math.cos(angle) * (wz * lift + mound) + curlRadius * (1 - Math.cos(angle))) * sin;
+        groups[shade + Math.min(7, light + 2)].push(fx, fy, size * 1.12);
+      } else groups[shade + light].push(x, py, size);
+    }
+    if (older && (peel === 100 || x < seam)) deposit(pastDensity, pastBins, false);
+    if (peel !== 100) deposit(density, bins, older && x < seam);
   }
   for (let i = 0; i < world.particles.length; i += step)
     addParticle(world.particles[i],current[i],older?.[i]);
@@ -273,7 +275,8 @@ export function drawTerrain(canvas, product, footprints, view, camera, period, c
       bin.length = 0;
     });
   }
-  if (older) paint(pastBins, .80);
+  paint(groundBins, .55);
+  if (older) paint(pastBins, 1);
   paint(bins, 1);
   ctx.globalAlpha = 1;
   return true;
