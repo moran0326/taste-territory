@@ -340,7 +340,7 @@ function applyMap(smooth=false,moving=false,grain=0){
  const neighborIds=new Set(state.selected?nearby(byId(state.selected)).map(a=>a.id):[]);const occupied=[];const overlaps=(r,boxes)=>boxes.some(b=>r.x<b.x+b.w&&r.x+r.w>b.x&&r.y<b.y+b.h&&r.y+r.h>b.y);
  const ordered=far?[]:candidates.filter(c=>c.x>-100&&c.x<width+100&&c.y>-100&&c.y<height+100).sort((u,v)=>(v.a.id===state.selected?100:0)+(v.a.landmark?3:0)+v.proximity+v.a.familiarity-((u.a.id===state.selected?100:0)+(u.a.landmark?3:0)+u.proximity+u.a.familiarity));
  for(const c of ordered){const {el,a,x,y,proximity}=c;const period=state.peel && x<width*state.peel/100?state.comparison:state.year;const f=footprints.strength(a.id,period);const screenSize=near?60:(a.landmark?62:50);const labelWidth=Math.max(86,Math.min(155,a.name.length*6.2));const rect={x:x-labelWidth/2-5,y:y-screenSize/2-5,w:labelWidth+10,h:screenSize+32};
-  const inFrame=x>-100&&x<width+100&&y>-100&&y<height+100;
+  const inFrame=x>18&&x<width-18&&y>55&&y<height-55;
   const show=inFrame&&!far&&(a.id===state.selected||!overlaps(rect,occupied));el.hidden=false;el.classList.toggle('is-culled',!show);el.inert=!show;
   if(show){visibleArtists.add(el);place(el,x,y);occupied.push(rect);el.style.setProperty('--node-image',`${screenSize/m.scale}px`);el.style.setProperty('--node-label',`${(near?12:11)/m.scale}px`);el.style.setProperty('--node-gap',`${7/m.scale}px`)}
   const visibility=Math.max(.38,f*.65+.3,proximity*.58,near?.68:0);el.style.setProperty('--familiarity',f);el.querySelector('img').style.boxShadow=a.id===state.selected?'':`0 0 ${12+f*18}px rgba(30,215,96,${f*f*.25})`;el.style.opacity=show?visibility:0;el.style.filter=`saturate(${.35+visibility*.65})`;el.classList.toggle('selected',state.selected===a.id);el.classList.toggle('neighbor',neighborIds.has(a.id));
@@ -358,7 +358,8 @@ function applyMap(smooth=false,moving=false,grain=0){
  if(near||world.hadNear!==false)layers.albums.forEach(el=>{const node=candidatesById.get(el.dataset.artistId);let show=near&&node&&visibleArtists.has(node.el);let placement=null;
   if(show){const [ax,ay,az]=albumAnchor(node.a,Number(el.dataset.slot));
     const [albumX,albumY]=atMapPoint(ax,ay,view,az);
-    for(const [dx,dy] of [[0,0],[0,35],[-52,44],[52,44]]){const x=albumX+dx,y=albumY+dy;const box={x:x-41,y:y-32,w:82,h:90};if(!overlaps(box,occupied)&&!overlaps(box,albumBoxes)){placement={x,y,box};break}}show=!!placement}
+    for(const [dx,dy] of [[0,0],[0,35],[-52,44],[52,44]]){const x=albumX+dx,y=albumY+dy;const box={x:x-41,y:y-32,w:82,h:90};const fits=box.x>=5&&box.x+box.w<=width-5&&box.y>=54&&box.y+box.h<=height-64;
+      if(fits&&!overlaps(box,occupied)&&!overlaps(box,albumBoxes)){placement={x,y,box};break}}show=!!placement}
   el.hidden=false;el.classList.toggle('is-culled',!show);el.inert=!show;if(placement){place(el,placement.x,placement.y);albumBoxes.push(placement.box)}
  });
  world.hadNear=near;
