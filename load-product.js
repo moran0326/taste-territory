@@ -1,0 +1,1 @@
+export async function loadProduct(){const read=async name=>{const r=await fetch(name);if(!r.ok)throw Error('Music data unavailable: '+name);return r.json()};const manifest=await read('product-data.json');if(manifest.format!=='taste-territory-parts-v1')return manifest;const parts=await Promise.all(manifest.parts.map(read));return JSON.parse(parts.join(''))}
