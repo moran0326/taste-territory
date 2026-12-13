@@ -1,5 +1,5 @@
 import { createFootprints, periods, periodName } from './territory-relief.js?v=3';
-import { drawTerrain, mapView, projectMap, groundPoint, surfacePoint, elevationPixels, albumAnchor } from './territory-particles.js?v=2';
+import { drawTerrain, mapView, projectMap, groundPoint, surfacePoint, elevationPixels, albumAnchor } from './territory-particles.js?v=3';
 import { loadProduct } from './load-product.js';
 import { createListeningJournal } from './listening-journal.js?v=integrated-1';
 import { HomeMemories } from './home-memories.js';

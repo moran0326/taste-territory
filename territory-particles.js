@@ -101,13 +101,14 @@ function buildWorld(product) {
     let albumX = x, albumY = y, albumZ = z;
     if (near > 0) {
       const angle = sample() * Math.PI * 2;
-      const groove = Math.floor(sample() * 6);
-      const radial = .21 + groove * .135 + sample() * .025;
+      const radial = Math.sqrt(sample());
       const slot = Math.min(2, Math.floor(sample() * Math.min(3, nearest.albumIds?.length || 3)));
       const [ax, ay, az] = albumAnchor(nearest, slot);
-      albumX = ax + Math.cos(angle) * radial * 66;
-      albumY = ay + Math.sin(angle) * radial * 66;
-      albumZ = az + 12 * Math.sin(angle) + (1 - radial) * 36;
+      const across = Math.cos(angle) * radial;
+      const along = Math.sin(angle) * radial;
+      albumX = ax + across * 94;
+      albumY = ay + along * 29 - across * 39 + across * across * 26;
+      albumZ = az + (1 - Math.abs(along)) * (1 - radial * .68) * 54;
     }
     const particle = { x, y, z, light, hue: clamp(.08 + nx * .67 + ny * .43 + z / 2850 + .34),
       edge: ease(Math.min(x,width-x,y,height-y) / 650), near, driftX, driftY, albumX, albumY, albumZ, rank: sample(),
@@ -146,47 +147,37 @@ function periodDensity(world, product, footprints, period) {
   return world.periods.get(period);
 }
 
-// World-space ribbons continue through the viewport even beyond the recorded catalog.
-function drawRibbons(ctx, view, camera) {
-  const { width, height, scale } = view;
-  const stride = 2 ** Math.round(Math.log2(13 / scale));
-  const rowStep = stride * 1.5;
-  const corners = [];
-  for (const x of [0, width]) for (const y of [0, height])
-    for (const z of [-60, 1200]) corners.push(groundPoint(view, x, y, elevationPixels(z, scale)));
-  const xs = corners.map(p => (p[0] - camera.x) / scale);
-  const ys = corners.map(p => (p[1] - camera.y) / scale);
-  const left = Math.floor(Math.min(...xs) / stride) - 1;
-  const right = Math.ceil(Math.max(...xs) / stride) + 1;
-  const warp = y => 74 * Math.sin(y / 480);
-  function vertex(x, rowY, offset) {
-    const y = rowY + offset + 160 * Math.sin(x / 730 + warp(rowY) / 210) + 48 * Math.sin(x / 275 + rowY / 690);
-    const z = surfacePoint(x, y);
-    const point = projectMap(view, x * scale + camera.x, y * scale + camera.y, elevationPixels(z, scale));
-    return {point,z,y};
-  }
-  const first = Math.floor((Math.min(...ys) - 220) / rowStep);
-  const last = Math.ceil((Math.max(...ys) + 220) / rowStep);
-  const bins = new Map();
-  for (let row = first; row <= last; row++) {
-    const y = row * rowStep;
-    let a, b;
-    for (let col = left; col <= right; col++) {
-      const x = col * stride;
-      const c = vertex(x,y,0), d = vertex(x,y,rowStep * (.24 + .13 * Math.sin(x/310+y/530)));
-      if (a && c.point[0] > -42 && c.point[0] < width+42 && c.point[1] > -42 && c.point[1] < height+42) {
-        const hue = clamp(.49 + .27 * Math.sin((x-3500)/2600) + .12 * Math.sin(y/1300) + c.z/4900);
-        const shade = Math.round(hue*31)*8 + Math.round(clamp(.36 + (c.z-a.z)/stride*.58 + c.z/2200)*7);
-        let path = bins.get(shade);
-        if (!path) { path = new Path2D(); bins.set(shade,path); }
-        path.moveTo(...a.point); path.lineTo(...c.point); path.lineTo(...d.point); path.lineTo(...b.point); path.closePath();
-      }
-      a=c; b=d;
+// A repeatable, jittered ground field extends beyond the catalog's footprint.
+function scatterGround(view, camera, bins) {
+  const {width,height,scale}=view;
+  const corners=[];
+  for(const x of [0,width]) for(const y of [0,height])
+    for(const z of [-100,1200]) corners.push(groundPoint(view,x,y,elevationPixels(z,scale)));
+  const xs=corners.map(p=>(p[0]-camera.x)/scale);
+  const ys=corners.map(p=>(p[1]-camera.y)/scale);
+  const exponent=Math.log2(7/scale);
+  const level=Math.floor(exponent);
+  function scatter(lod,fade) {
+    if(fade<.025) return;
+    const spacing=2**lod;
+    const left=Math.floor(Math.min(...xs)/spacing),right=Math.ceil(Math.max(...xs)/spacing);
+    const top=Math.floor(Math.min(...ys)/spacing),bottom=Math.ceil(Math.max(...ys)/spacing);
+    for(let row=top;row<=bottom;row++) for(let col=left;col<=right;col++) {
+      let seed=Math.imul(col,73856093)^Math.imul(row,19349663)^Math.imul(lod,83492791);
+      seed=Math.imul(seed^(seed>>>16),0x45d9f3b);
+      const rng=random(seed^(seed>>>16));
+      const x=(col+rng())*spacing,y=(row+rng())*spacing,z=surfacePoint(x,y);
+      const [px,py]=projectMap(view,x*scale+camera.x,y*scale+camera.y,elevationPixels(z,scale));
+      if(px<0||py<0||px>width||py>height) continue;
+      const slope=(z-surfacePoint(x-24,y-34))/45;
+      const light=clamp(.15+slope*.65+z/1350);
+      const hue=clamp(.43+.24*Math.sin((x-3400)/2150)+.12*Math.sin(y/1400)+z/4400);
+      bins[Math.round(hue*31)*8+Math.round(light*7)].push(px,py,(.48+rng()*.64+light*.48)*Math.sqrt(fade));
     }
   }
-  ctx.globalAlpha = .48;
-  for (const [shade,path] of bins) { ctx.fillStyle=shades[shade]; ctx.fill(path); }
-  ctx.globalAlpha = 1;
+  const blend=ease(exponent-level);
+  scatter(level,1-blend);
+  scatter(level+1,blend);
 }
 
 export function drawTerrain(canvas, product, footprints, view, camera, period, comparison, peel, moving = false, grain = 0) {
@@ -209,7 +200,7 @@ export function drawTerrain(canvas, product, footprints, view, camera, period, c
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#090d0e';
   ctx.fillRect(0, 0, width, height);
-  drawRibbons(ctx,view,camera);
+  scatterGround(view,camera,bins);
   const flow = ease((scale - .32) / .64);
   const split = ease((scale - .62) / .76);
   const lift = scale / (1 + .64 * scale);
@@ -270,31 +261,6 @@ export function drawTerrain(canvas, product, footprints, view, camera, period, c
       const previous=older?Math.sqrt(listeningDensity(product,footprints,comparison,tx,ty)):0;
       for(let i=0;i<points.length;i+=stepFine) addParticle(points[i],strength,previous,fineFade);
     }
-  }
-  // At record scale the grains resolve into grooves around the actual album locations.
-  if (split > .05) {
-    ctx.save();
-    for (const artist of product.artists) {
-      for (let slot=0; slot<Math.min(3,artist.albumIds?.length || 0); slot++) {
-        const [ax,ay,az]=albumAnchor(artist,slot);
-        const [sx,sy]=projectMap(view,ax*scale+camera.x,ay*scale+camera.y,elevationPixels(az,scale));
-        const reach=scale*76;
-        if (sx < -reach || sx > width+reach || sy < -reach || sy > height+reach) continue;
-        const activePeriod=older && sx < seam ? comparison : period;
-        const activity=footprints.strength(artist.id,activePeriod);
-        ctx.strokeStyle=shades[Math.round(clamp(.42+(ax/product.world.width-.5)*.67+(ay/product.world.height-.5)*.43+az/2850)*31)*8+6];
-        ctx.lineWidth=Math.min(2.5,.85+scale*.48);
-        ctx.globalAlpha=split*(.29+.50*clamp(activity));
-        ctx.beginPath();
-        for(let groove=0;groove<6;groove++) {
-          const radius=(.21+groove*.135)*66*scale;
-          ctx.moveTo(sx+radius,sy);
-          ctx.ellipse(sx,sy,radius,radius*cos,0,0,Math.PI*2);
-        }
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
   }
   function paint(groups, alpha) {
     groups.forEach((bin, index) => {
