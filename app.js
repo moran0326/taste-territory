@@ -1,4 +1,4 @@
-import { createFootprints, drawTerrain, mapView, projectMap, groundPoint, terrainElevation, reliefHeight, periods, periodName } from './territory-relief.js?v=2';
+import { createFootprints, drawTerrain, mapView, projectMap, groundPoint, terrainElevation, reliefHeight, periods, periodName } from './territory-relief.js?v=3';
 import { loadProduct } from './load-product.js';
 import { createListeningJournal } from './listening-journal.js?v=integrated-1';
 import { HomeMemories } from './home-memories.js';
@@ -62,7 +62,7 @@ function territoryAlbums(artist){
   listened.sort((a,b)=>b[1].localeCompare(a[1]));
   return [...new Set([...listened.map(([id])=>byId(id).albumId),...artist.albumIds])].slice(0,3);
 }
-function territory(){return `<section class="territory-page"><div class="territory-top"><div class="territory-heading"><button class="round back" data-action="back" aria-label="Back">${icon('back')}</button><div><div class="eyebrow">Made for you</div><h1>Taste Territory</h1></div><button class="info-btn" data-action="map-info" aria-label="How Taste Territory works">${icon('info')}</button></div><div class="territory-subhead"><p>See where your listening has taken you.</p><label class="map-search">${icon('search')}<input id="map-search" type="search" placeholder="Find an artist or album" aria-label="Find and focus an artist or album"></label></div></div><div id="map-search-results" class="map-search-results" hidden></div><div class="map-stage" id="map-stage" tabindex="0" role="region" aria-label="Interactive music territory. Drag to pan, use plus and minus to zoom, arrow keys to move, or Tab to select artists."><canvas class="terrain-mesh" id="terrain-mesh" aria-hidden="true"></canvas><div id="map-world" class="map-world">${overviewGroups.map(([label,id,x,y])=>`<button class="world-region" data-action="region-focus" data-id="${id}" style="left:${x}px;top:${y}px"><b>${label}</b><small>Move closer to explore</small></button>`).join('')}${regions.map(([id,label,x,y,description])=>`<button class="region-label" data-action="region-focus" data-id="${id}" style="left:${x}px;top:${y}px" aria-label="Explore ${label}"><span class="region-faces">${music.filter(a=>a.region===id).sort((a,b)=>b.familiarity-a.familiarity).slice(0,3).map(a=>img(a.portrait,a.name)).join('')}</span><b>${label}</b><small>${music.filter(a=>a.region===id).length} artists · ${description.split(',')[0].toLowerCase()}</small></button>`).join('')}${(product.subregions||[]).map(b=>`<button class="subregion-label" data-action="subregion-focus" data-id="${b.id}" style="left:${b.x}px;top:${b.y}px" aria-label="Explore ${esc(b.name)}">${esc(b.name)}</button>`).join('')}${music.map(a=>`<button class="artist-node ${a.landmark?'landmark':''}" data-action="select-artist" data-id="${a.id}" style="left:${a.x}px;top:${a.y}px" aria-label="Explore ${esc(a.name)}">${img(a.portrait,a.name)}<b>${esc(a.name)}</b><span class="artist-sound">${esc(a.tags?.slice(0,2).join(' · ')||'')}</span></button>${territoryAlbums(a).map((id,i)=>{const album=byId(id);return `<button class="map-album" data-action="album" data-id="${id}" data-artist-id="${a.artistId}" data-slot="${i}" style="left:${a.x+83}px;top:${a.y+52}px" aria-label="Open ${esc(album.album)}">${img(art(album),album.album)}<span>${esc(album.album)}</span></button>`}).join('')}`).join('')}</div><div class="map-overlay-top"><div class="map-status" id="map-status">Around your current listening</div><div class="history" aria-label="Listening history"><label>Viewing <select id="map-period" aria-label="Listening period">${periods.map(p=>`<option value="${p}" ${p===state.year?'selected':''}>${periodName(p)}</option>`).join('')}</select></label><label>Peel back <select id="compare-period" aria-label="Compare with year">${periods.filter(p=>p!==state.year).map(p=>`<option value="${p}" ${p===state.comparison?'selected':''}>${periodName(p)}</option>`).join('')}</select></label></div></div><div class="relief-seam" aria-hidden="true"><span>↔</span></div><div class="art-title" aria-hidden="true"><span>Mark’s listening</span><strong>${periodName(state.year)}</strong></div><div class="map-controls"><button class="round" data-action="zoom-in" aria-label="Zoom in to artists and albums">${icon('plus',true)}</button><button class="round" data-action="zoom-out" aria-label="Zoom out to musical regions">${icon('minus',true)}</button><button class="round" data-action="recenter" aria-label="Return to your current footprint">${icon('focus',true)}</button></div><div class="map-caption" id="map-caption"></div><div class="peel-controls history"><div><label for="map-peel"><i></i> <span id="past-period-name">${periodName(state.comparison)}</span></label><span id="surface-period-name">${periodName(state.year)}</span></div><input id="map-peel" type="range" min="0" max="100" value="${state.peel||0}" aria-label="Peel back to reveal comparison period"><button data-action="toggle-peel">${state.peel?'Close comparison':'Peel to compare'}</button></div><p class="relief-key">Higher contours = listened on more days, relative to the period.</p><div id="sheet-root"></div></div></section>`}
+function territory(){return `<section class="territory-page"><div class="territory-top"><div class="territory-heading"><button class="round back" data-action="back" aria-label="Back">${icon('back')}</button><div><div class="eyebrow">Made for you</div><h1>Taste Territory</h1></div><button class="info-btn" data-action="map-info" aria-label="How Taste Territory works">${icon('info')}</button></div><div class="territory-subhead"><p>See where your listening has taken you.</p><label class="map-search">${icon('search')}<input id="map-search" type="search" placeholder="Find an artist or album" aria-label="Find and focus an artist or album"></label></div></div><div id="map-search-results" class="map-search-results" hidden></div><div class="map-stage" id="map-stage" tabindex="0" role="region" aria-label="Interactive music territory. Drag to pan, use plus and minus to zoom, arrow keys to move, or Tab to select artists."><canvas class="terrain-mesh" id="terrain-mesh" aria-hidden="true"></canvas><div id="map-world" class="map-world">${Array.from({length:5},()=>'<button class="summit-label" data-action="select-artist" hidden><b></b><small></small></button>').join('')}${overviewGroups.map(([label,id,x,y])=>`<button class="world-region" data-action="region-focus" data-id="${id}" style="left:${x}px;top:${y}px"><b>${label}</b><small>Move closer to explore</small></button>`).join('')}${regions.map(([id,label,x,y,description])=>`<button class="region-label" data-action="region-focus" data-id="${id}" style="left:${x}px;top:${y}px" aria-label="Explore ${label}"><span class="region-faces">${music.filter(a=>a.region===id).sort((a,b)=>b.familiarity-a.familiarity).slice(0,3).map(a=>img(a.portrait,a.name)).join('')}</span><b>${label}</b><small>${music.filter(a=>a.region===id).length} artists · ${description.split(',')[0].toLowerCase()}</small></button>`).join('')}${(product.subregions||[]).map(b=>`<button class="subregion-label" data-action="subregion-focus" data-id="${b.id}" style="left:${b.x}px;top:${b.y}px" aria-label="Explore ${esc(b.name)}">${esc(b.name)}</button>`).join('')}${music.map(a=>`<button class="artist-node ${a.landmark?'landmark':''}" data-action="select-artist" data-id="${a.id}" style="left:${a.x}px;top:${a.y}px" aria-label="Explore ${esc(a.name)}">${img(a.portrait,a.name)}<b>${esc(a.name)}</b><span class="artist-sound">${esc(a.tags?.slice(0,2).join(' · ')||'')}</span></button>${territoryAlbums(a).map((id,i)=>{const album=byId(id);return `<button class="map-album" data-action="album" data-id="${id}" data-artist-id="${a.artistId}" data-slot="${i}" style="left:${a.x+83}px;top:${a.y+52}px" aria-label="Open ${esc(album.album)}">${img(art(album),album.album)}<span>${esc(album.album)}</span></button>`}).join('')}`).join('')}</div><div class="map-overlay-top"><div class="map-status" id="map-status">Around your current listening</div><div class="history" aria-label="Listening history"><label>Viewing <select id="map-period" aria-label="Listening period">${periods.map(p=>`<option value="${p}" ${p===state.year?'selected':''}>${periodName(p)}</option>`).join('')}</select></label><label>Peel back <select id="compare-period" aria-label="Compare with year">${periods.filter(p=>p!==state.year).map(p=>`<option value="${p}" ${p===state.comparison?'selected':''}>${periodName(p)}</option>`).join('')}</select></label></div></div><div class="relief-seam" aria-hidden="true"><span>↔</span></div><div class="art-title" aria-hidden="true"><span>Mark’s listening</span><strong>${periodName(state.year)}</strong></div><div class="map-controls"><button class="round" data-action="zoom-in" aria-label="Zoom in to artists and albums">${icon('plus',true)}</button><button class="round" data-action="zoom-out" aria-label="Zoom out to musical regions">${icon('minus',true)}</button><button class="round" data-action="recenter" aria-label="Return to your current footprint">${icon('focus',true)}</button></div><div class="map-caption" id="map-caption"></div><div class="peel-controls history"><div><label for="map-peel"><i></i> <span id="past-period-name">${periodName(state.comparison)}</span></label><span id="surface-period-name">${periodName(state.year)}</span></div><input id="map-peel" type="range" min="0" max="100" value="${state.peel||0}" aria-label="Peel back to reveal comparison period"><button data-action="toggle-peel">${state.peel?'Close comparison':'Peel to compare'}</button></div><p class="relief-key">Height: how often you returned · Width: recordings explored per listening day</p><div id="sheet-root"></div></div></section>`}
 function sheet(a){const neighbors=nearby(a),from=state.arrivedFrom?byId(state.arrivedFrom):null;return `<aside class="artist-sheet" aria-label="${esc(a.name)} artist preview"><div class="sheet-header">${img(a.portrait,a.name)}<div><div class="eyebrow">${a.kind==='composer'?(familiarity(a)>.6?'Composer · a familiar sound':'Composer · a new direction'):familiarity(a)>.6?'A familiar sound':'A little further from your usual'}</div><h2>${esc(a.name)}</h2></div><button class="sheet-close" data-action="close-sheet" aria-label="Close artist preview">${icon('close',true)}</button></div>${from?`<button class="arrival-copy" data-action="follow-relation" data-id="${from.id}" data-from="${a.id}">${icon('back',true)}<span>From ${esc(from.name)}<small>${esc(sharedSound(from,a))}</small></span></button>`:`<p class="sound-copy">${a.subregionName?esc(a.subregionName)+'<br>':''}${esc(a.tags?.join(' · ')||'')}</p>`}<div class="sheet-actions"><button class="pill outline" data-action="follow" data-id="${a.id}">${state.following.includes(a.id)?'Following':'Follow'}</button><button class="text-button" data-action="artist" data-id="${a.id}">Open artist</button><button class="play-btn" data-action="play" data-id="${a.id}" aria-label="${state.playing&&state.track===(a.trackId||a.id)?'Pause':'Play'} ${esc(a.name)}">${icon(state.playing&&state.track===(a.trackId||a.id)?'pause':'play')}</button></div>${listeningEvidence(a)}${connectionMarkup(a)}<div class="sheet-listening"><div><div class="sheet-section"><b>Popular</b><span class="muted">Preview</span></div><button class="sheet-track" data-action="play" data-id="${a.id}">${img(art(a),a.album)}<span><b>${esc(a.track)}</b><small>${esc(a.performerName&&a.kind==='composer'?a.performerName:a.name)}</small></span>${icon('play')}</button></div><div><div class="sheet-section"><b>Album</b></div><button class="sheet-track" data-action="album" data-id="${a.id}">${img(art(a),a.album)}<span><b>${esc(a.album)}</b><small>Explore this release</small></span>${icon('arrow')}</button></div></div><div class="nearby-heading"><button data-action="nearby" data-id="${a.id}">Explore nearby ${icon('arrow',true)}</button><span>Stay nearby, or follow an edge.</span></div><div class="nearby-sounds">${neighbors.slice(0,3).map(b=>`<button class="nearby-choice" data-action="follow-relation" data-id="${b.id}" data-from="${a.id}" aria-label="Explore ${esc(b.name)} from ${esc(a.name)}">${img(b.portrait,b.name)}<b class="${b.name.length>12?'long-name':''}">${esc(b.name)}</b><span class="direction-caption">${esc(directionCaption(a,b))}</span><small>${esc(sharedSound(a,b))}</small></button>`).join('')}</div></aside>`}
 function nearby(a){a=byId(a.artistId||a.id);const direct=relations.filter(r=>r[0]===a.id).map(r=>r[1]),reverse=relations.filter(r=>r[1]===a.id).map(r=>r[0]);const edges=(product.routeDetails||[]).filter(r=>r.from===a.id||r.to===a.id);const other=r=>r.from===a.id?r.to:r.from;const within=edges.filter(r=>r.kind==='within').map(other),bridges=edges.filter(r=>r.kind==='bridge').map(other);const distance=b=>Math.hypot(b.x-a.x,b.y-a.y);const close=music.filter(b=>b.id!==a.id).sort((u,v)=>distance(u)-distance(v)).map(b=>b.id);return [...new Set([within[0],bridges[0],within[1],...within,...bridges,...direct,...reverse,...close])].filter(id=>id&&id!==a.id&&catalog.artists.has(id)).slice(0,4).map(byId)}
 function directionCaption(a,b){if(a.subregion&&a.subregion===b.subregion)return 'In '+a.subregionName;if(a.region===b.region)return 'Another side of this sound';return 'Toward '+(regions.find(r=>r[0]===b.region)?.[1]||'a new sound')}
@@ -100,7 +100,7 @@ function centerMap(stage,worldX,worldY,screenX,screenY){
   state.map.x=x-worldX*state.map.scale;
   state.map.y=y-worldY*state.map.scale;
 }
-function updateRelief(stage){
+function updateRelief(stage,moving=false){
   const {scale}=state.map;
   const peel=state.peel||0;
   stage.classList.toggle('overview-relief',scale<.57);
@@ -111,7 +111,7 @@ function updateRelief(stage){
   const view=cameraView(stage);
   canvas.dataset.period=state.year;
   canvas.dataset.comparison=peel?state.comparison:'';
-  canvas.dataset.rendered=String(drawTerrain(canvas,product,footprints,view,state.map,state.year,state.comparison,peel));
+  canvas.dataset.rendered=String(drawTerrain(canvas,product,footprints,view,state.map,state.year,state.comparison,peel,moving));
   const input=$('#map-peel');
   input.value=peel;
   input.setAttribute('aria-valuetext',`${peel}% of ${periodName(state.comparison)} revealed`);
@@ -141,10 +141,32 @@ function setupMap(keep){const stage=$('#map-stage');if(!keep&&state.map.overview
  }else if(!keep){const a=byId(state.focus||homeFocus);centerMap(stage,a.x,a.y,stage.clientWidth/2,stage.clientHeight*.53);state.map.ready=true}applyMap();
  $('#map-period').addEventListener('change',changeFootprintPeriod);
  $('#compare-period').addEventListener('change',e=>{state.comparison=e.target.value;state.peel=state.peel||48;applyMap();if(state.selected)updateSheet(false)});
+ const requestMotion=(labels)=>{
+   if(!labels&&!stage.peelFrame){
+     
+     stage.peelFrame=requestAnimationFrame(()=>{
+       stage.peelFrame=0;
+       if(stage.isConnected)updateRelief(stage,true);
+     });
+   }else if(labels&&!stage.mapFrame){
+     stage.mapFrame=requestAnimationFrame(()=>{
+       stage.mapFrame=0;
+       if(stage.isConnected)applyMap(false,true);
+     });
+   }
+   stage.classList.add('map-in-motion');
+   clearTimeout(stage.restTimer);
+   stage.restTimer=setTimeout(()=>{
+     if(!stage.isConnected)return;
+     stage.classList.remove('map-in-motion');
+     applyMap();
+   },115);
+ };
+ stage.requestMapMotion=requestMotion;
  const setPeel=value=>{
    const wasOpen=!!state.peel;
    state.peel=value;
-   applyMap();
+   requestMotion(false);
    if(wasOpen!==!!state.peel&&state.selected)updateSheet(false)
  };
  $('#map-peel').addEventListener('input',e=>setPeel(Number(e.target.value)));
@@ -160,14 +182,63 @@ function setupMap(keep){const stage=$('#map-stage');if(!keep&&state.map.overview
    const rect=stage.getBoundingClientRect();
    setPeel(Math.max(2,Math.min(98,Math.round(100*(e.clientX-rect.left-peelGrab)/rect.width))));
  });
- let pointers=new Map(),dragged=false,last=null,pinch=null;stage.addEventListener('pointerdown',e=>{if(e.target.closest('.artist-sheet,.map-controls,.history,.map-status,.relief-seam'))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});dragged=false;if(pointers.size===1)last={x:e.clientX,y:e.clientY};if(pointers.size===2){const [p,q]=[...pointers.values()];pinch={distance:Math.hypot(p.x-q.x,p.y-q.y),scale:state.map.scale};}if(!e.target.closest('button')){stage.setPointerCapture(e.pointerId);stage.classList.add('dragging')}});stage.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const[p,q]=[...pointers.values()];if(pinch){const rect=stage.getBoundingClientRect();zoomTo(pinch.scale*Math.hypot(p.x-q.x,p.y-q.y)/pinch.distance,(p.x+q.x)/2-rect.left,(p.y+q.y)/2-rect.top,false);dragged=true}return}if(last){let dx=e.clientX-last.x,dy=e.clientY-last.y;if(Math.abs(dx)+Math.abs(dy)>2)dragged=true;if(dragged){const view=cameraView(stage);state.map.x+=dx-dy/view.cos*view.shear;state.map.y+=dy/view.cos;applyMap()}last={x:e.clientX,y:e.clientY}}});const release=e=>{pointers.delete(e.pointerId);last=null;pinch=null;stage.classList.remove('dragging');if(dragged){stage.dataset.dragged='true';setTimeout(()=>delete stage.dataset.dragged,80)}};stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);stage.addEventListener('lostpointercapture',e=>{pointers.delete(e.pointerId);last=null;pinch=null;stage.classList.remove('dragging')});stage.addEventListener('wheel',e=>{if(e.target.closest('.artist-sheet'))return;e.preventDefault();const rect=stage.getBoundingClientRect();zoomTo(state.map.scale*Math.exp(-Math.max(-130,Math.min(130,e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1)))*.0045),e.clientX-rect.left,e.clientY-rect.top,false)},{passive:false});stage.addEventListener('keydown',e=>{if(e.target!==stage)return;const changes={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]};if(changes[e.key]){e.preventDefault();state.map.x+=changes[e.key][0];state.map.y+=changes[e.key][1];applyMap()}if(e.key==='+'||e.key==='=')zoomTo(state.map.scale*1.75);if(e.key==='-')zoomTo(state.map.scale/1.75)});}
-function applyMap(smooth=false){
+ let pointers=new Map(),dragged=false,last=null,pinch=null;stage.addEventListener('pointerdown',e=>{if(e.target.closest('.artist-sheet,.map-controls,.history,.map-status,.relief-seam'))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});dragged=false;if(pointers.size===1)last={x:e.clientX,y:e.clientY};if(pointers.size===2){const [p,q]=[...pointers.values()];pinch={distance:Math.hypot(p.x-q.x,p.y-q.y),scale:state.map.scale};}if(!e.target.closest('button')){stage.setPointerCapture(e.pointerId);stage.classList.add('dragging')}});stage.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const[p,q]=[...pointers.values()];if(pinch){const rect=stage.getBoundingClientRect();zoomTo(pinch.scale*Math.hypot(p.x-q.x,p.y-q.y)/pinch.distance,(p.x+q.x)/2-rect.left,(p.y+q.y)/2-rect.top,false);dragged=true}return}if(last){let dx=e.clientX-last.x,dy=e.clientY-last.y;if(Math.abs(dx)+Math.abs(dy)>2)dragged=true;if(dragged){const view=cameraView(stage);state.map.x+=dx-dy/view.cos*view.shear;state.map.y+=dy/view.cos;requestMotion(true)}last={x:e.clientX,y:e.clientY}}});const release=e=>{pointers.delete(e.pointerId);last=null;pinch=null;stage.classList.remove('dragging');if(dragged){stage.dataset.dragged='true';setTimeout(()=>delete stage.dataset.dragged,80)}};stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);stage.addEventListener('lostpointercapture',e=>{pointers.delete(e.pointerId);last=null;pinch=null;stage.classList.remove('dragging')});stage.addEventListener('wheel',e=>{if(e.target.closest('.artist-sheet'))return;e.preventDefault();const rect=stage.getBoundingClientRect();zoomTo(state.map.scale*Math.exp(-Math.max(-130,Math.min(130,e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1)))*.0045),e.clientX-rect.left,e.clientY-rect.top,false)},{passive:false});stage.addEventListener('keydown',e=>{if(e.target!==stage)return;const changes={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]};if(changes[e.key]){e.preventDefault();state.map.x+=changes[e.key][0];state.map.y+=changes[e.key][1];applyMap()}if(e.key==='+'||e.key==='=')zoomTo(state.map.scale*1.75);if(e.key==='-')zoomTo(state.map.scale/1.75)});}
+const summitRankings=new Map();
+function updateSummitLabels(labels,view,place,far){
+  if(!far){for(const label of labels)if(!label.hidden)label.hidden=true;return}
+  const seam=view.width*(state.peel||0)/100;
+  const ranked=period=>{
+    if(!summitRankings.has(period)){
+      summitRankings.set(period,music
+        .map(a=>({a,weight:footprints.strength(a.id,period),period}))
+        .filter(entry=>entry.weight>.08)
+        .sort((a,b)=>b.weight-a.weight));
+    }
+    return summitRankings.get(period);
+  };
+  const options=state.peel?[...ranked(state.year),...ranked(state.comparison)].sort((a,b)=>b.weight-a.weight):ranked(state.year);
+  const visible=[];
+  for(const entry of options){
+    if(visible.length===labels.length)break;
+    const {a,period}=entry;
+    const past=!!state.peel&&period===state.comparison;
+    const [groundX]=atMapPoint(a.x,a.y,view);
+    if(state.peel && (past?groundX>seam-56:groundX<seam+45))continue;
+    if(state.peel===100&&!past)continue;
+    const lift=terrainElevation(product,footprints,period,a.x,a.y)*reliefHeight(state.map.scale)-(past?15:0);
+    const [x,y]=atMapPoint(a.x,a.y,view,lift);
+    if(x<60||x>view.width-65||y<100||y>view.height-104)continue;
+    if(visible.some(item=>item.a.id===a.id||Math.abs(item.x-x)<115&&Math.abs(item.y-y)<43))continue;
+    visible.push({a,period,x,y,past});
+  }
+  labels.forEach((label,index)=>{
+    const item=visible[index];
+    label.hidden=!item;
+    if(!item)return;
+    const {a,period,x,y,past}=item;
+    place(label,x,y);
+    if(label.dataset.id!==a.id||label.dataset.period!==period){
+      label.dataset.id=a.id;
+      label.dataset.period=period;
+      label.classList.toggle('summit-past',past);
+      label.firstElementChild.textContent=a.name;
+      label.lastElementChild.textContent=footprints.record(a.id,period).dates.size+' listening days';
+    }
+  });
+}
+function applyMap(smooth=false,moving=false){
  const world=$('#map-world'),stage=$('#map-stage');if(!world||!stage)return;const m=state.map;
  m.x=Math.max(-WORLD.width*m.scale,Math.min(stage.clientWidth,m.x));m.y=Math.max(-WORLD.height*m.scale,Math.min(stage.clientHeight,m.y));
+ const width=stage.clientWidth,height=stage.clientHeight;
  const far=m.scale<.38,near=m.scale>1.10;
+ const layers=world.layers??={
+   artists:$$('.artist-node',world), albums:$$('.map-album',world),
+   regions:$$('.region-label,.world-region',world), branches:$$('.subregion-label',world),
+   broad:$$('.world-region',world), summits:$$('.summit-label',world)
+ };
  const view=cameraView(stage);
  const place=(el,x,y)=>{el.style.left=(x-m.x)/m.scale+"px";el.style.top=(y-m.y)/m.scale+"px"};
- for(const label of $$('.region-label,.world-region',world)){
+ for(const label of layers.regions){
    const anchor=label.classList.contains('region-label')?regions.find(r=>r[0]===label.dataset.id):overviewGroups.find(r=>r[1]===label.dataset.id);
    place(label,...atMapPoint(anchor[2],anchor[3],view));
  }
@@ -177,41 +248,52 @@ function applyMap(smooth=false){
  world.classList.toggle('near',near);
  world.style.setProperty('--map-scale',m.scale);
  world.style.transform=`translate(${m.x}px,${m.y}px) scale(${m.scale})`;
- updateRelief(stage);
+ updateRelief(stage,moving);
  if(far){
    const placed=[];
    const rank=id=>Math.max(...music.filter(a=>a.region===id).map(a=>footprints.strength(a.id,state.year)));
-   for(const label of $$('.world-region',world).sort((a,b)=>rank(b.dataset.id)-rank(a.dataset.id))){
+   for(const label of [...layers.broad].sort((a,b)=>rank(b.dataset.id)-rank(a.dataset.id))){
      const x=parseFloat(label.style.left)*m.scale+m.x,y=parseFloat(label.style.top)*m.scale+m.y;
-     const show=x>48&&x<stage.clientWidth-48&&y>69&&y<stage.clientHeight-78
+     const show=x>48&&x<width-48&&y>69&&y<height-78
        && !placed.some(p=>Math.abs(p.x-x)<111&&Math.abs(p.y-y)<30);
      label.hidden=!show;label.inert=!show;
      if(show)placed.push({x,y});
    }
  }
+ updateSummitLabels(layers.summits,view,place,far);
  // Collision-aware detail: nearer views reveal supporting artists; wide views show regions.
- const candidates=$$('.artist-node',world).map(el=>{const a=byId(el.dataset.id);const ground=atMapPoint(a.x,a.y,view);
- const isPast=state.peel>0&&ground[0]<stage.clientWidth*state.peel/100;
+ const candidates=layers.artists.map(el=>{const a=catalog.artists.get(el.dataset.id);const ground=atMapPoint(a.x,a.y,view);
+ const isPast=state.peel>0&&ground[0]<width*state.peel/100;
  const period=isPast?state.comparison:state.year;
  const elevation=far?0:terrainElevation(product,footprints,period,a.x,a.y);
  const [x,y]=atMapPoint(a.x,a.y,view,elevation*reliefHeight(m.scale)-(isPast?15:0));
- place(el,x,y);const proximity=1-Math.min(1,Math.hypot(x-stage.clientWidth/2,y-stage.clientHeight/2)/(Math.max(stage.clientWidth,stage.clientHeight)*.6));return {el,a,x,y,proximity}});
+ const proximity=1-Math.min(1,Math.hypot(x-width/2,y-height/2)/(Math.max(width,height)*.6));return {el,a,x,y,proximity}});
+ const visibleArtists=new Set();
  const neighborIds=new Set(state.selected?nearby(byId(state.selected)).map(a=>a.id):[]);const occupied=[];const overlaps=(r,boxes)=>boxes.some(b=>r.x<b.x+b.w&&r.x+r.w>b.x&&r.y<b.y+b.h&&r.y+r.h>b.y);
- const ordered=[...candidates].sort((u,v)=>(v.a.id===state.selected?100:0)+(v.a.landmark?3:0)+v.proximity+v.a.familiarity-((u.a.id===state.selected?100:0)+(u.a.landmark?3:0)+u.proximity+u.a.familiarity));
- for(const c of ordered){const {el,a,x,y,proximity}=c;const period=state.peel && x<stage.clientWidth*state.peel/100?state.comparison:state.year;const f=footprints.strength(a.id,period);const screenSize=near?60:(a.landmark?62:50);const labelWidth=Math.max(86,Math.min(155,a.name.length*6.2));const rect={x:x-labelWidth/2-5,y:y-screenSize/2-5,w:labelWidth+10,h:screenSize+32};
-  const inFrame=x>-100&&x<stage.clientWidth+100&&y>-100&&y<stage.clientHeight+100;
+ const ordered=far?[]:candidates.filter(c=>c.x>-100&&c.x<width+100&&c.y>-100&&c.y<height+100).sort((u,v)=>(v.a.id===state.selected?100:0)+(v.a.landmark?3:0)+v.proximity+v.a.familiarity-((u.a.id===state.selected?100:0)+(u.a.landmark?3:0)+u.proximity+u.a.familiarity));
+ for(const c of ordered){const {el,a,x,y,proximity}=c;const period=state.peel && x<width*state.peel/100?state.comparison:state.year;const f=footprints.strength(a.id,period);const screenSize=near?60:(a.landmark?62:50);const labelWidth=Math.max(86,Math.min(155,a.name.length*6.2));const rect={x:x-labelWidth/2-5,y:y-screenSize/2-5,w:labelWidth+10,h:screenSize+32};
+  const inFrame=x>-100&&x<width+100&&y>-100&&y<height+100;
   const show=inFrame&&!far&&(a.id===state.selected||!overlaps(rect,occupied));el.hidden=false;el.classList.toggle('is-culled',!show);el.inert=!show;
-  if(show){occupied.push(rect);el.style.setProperty('--node-image',`${screenSize/m.scale}px`);el.style.setProperty('--node-label',`${(near?12:11)/m.scale}px`);el.style.setProperty('--node-gap',`${7/m.scale}px`)}
+  if(show){visibleArtists.add(el);place(el,x,y);occupied.push(rect);el.style.setProperty('--node-image',`${screenSize/m.scale}px`);el.style.setProperty('--node-label',`${(near?12:11)/m.scale}px`);el.style.setProperty('--node-gap',`${7/m.scale}px`)}
   const visibility=Math.max(.38,f*.65+.3,proximity*.58,near?.68:0);el.style.setProperty('--familiarity',f);el.querySelector('img').style.boxShadow=a.id===state.selected?'':`0 0 ${12+f*18}px rgba(30,215,96,${f*f*.25})`;el.style.opacity=show?visibility:0;el.style.filter=`saturate(${.35+visibility*.65})`;el.classList.toggle('selected',state.selected===a.id);el.classList.toggle('neighbor',neighborIds.has(a.id));
  }
- $$('.subregion-label',world).forEach(el=>{const b=product.subregions.find(b=>b.id===el.dataset.id),[x,y]=atMapPoint(b.x,b.y,view);place(el,x,y);const width=Math.min(190,Math.max(90,b.name.length*5.8));const box={x:x-width/2,y:y-10,w:width,h:24};const regionCollision=regions.some(r=>Math.abs(x-(r[2]*m.scale+m.x))<120&&Math.abs(y-(r[3]*m.scale+m.y))<35);const show=!far&&!near&&y>110&&y<stage.clientHeight-75&&x>40&&x<stage.clientWidth-40&&!regionCollision&&!overlaps(box,occupied);el.hidden=!show;el.inert=!show;if(show)occupied.push(box)});
+ for(const el of world.visibleArtists||[]){
+   if(!visibleArtists.has(el)){el.classList.add('is-culled');el.inert=true;el.style.opacity=0}
+ }
+ if(!world.visibleArtists){
+   for(const {el} of candidates)if(!visibleArtists.has(el)){el.classList.add('is-culled');el.inert=true;}
+ }
+ world.visibleArtists=visibleArtists;
+ layers.branches.forEach(el=>{const b=product.subregions.find(b=>b.id===el.dataset.id),[x,y]=atMapPoint(b.x,b.y,view);place(el,x,y);const width=Math.min(190,Math.max(90,b.name.length*5.8));const box={x:x-width/2,y:y-10,w:width,h:24};const regionCollision=regions.some(r=>Math.abs(x-(r[2]*m.scale+m.x))<120&&Math.abs(y-(r[3]*m.scale+m.y))<35);const show=!far&&!near&&y>110&&y<height-75&&x>40&&x<width-40&&!regionCollision&&!overlaps(box,occupied);el.hidden=!show;el.inert=!show;if(show)occupied.push(box)});
  const albumBoxes=[];
- $$('.map-album',world).forEach(el=>{const a=byId(el.dataset.artistId||el.dataset.id),node=candidates.find(c=>c.a.id===a.id);let show=near&&node&&!node.el.classList.contains('is-culled');let placement=null;
+ const candidatesById=new Map(candidates.map(node=>[node.a.id,node]));
+ if(near||world.hadNear!==false)layers.albums.forEach(el=>{const node=candidatesById.get(el.dataset.artistId);let show=near&&node&&visibleArtists.has(node.el);let placement=null;
   if(show){for(const [dx,dy] of [[86,65],[-86,65],[0,112]]){const x=node.x+dx,y=node.y+dy;const box={x:x-41,y:y-32,w:82,h:90};if(!overlaps(box,occupied)&&!overlaps(box,albumBoxes)){placement={x,y,box};break}}show=!!placement}
   el.hidden=false;el.classList.toggle('is-culled',!show);el.inert=!show;if(placement){place(el,placement.x,placement.y);albumBoxes.push(placement.box)}
  });
+ world.hadNear=near;
  world.dataset.footprintYear=state.year;
- const centerCandidate=candidates.reduce((best,c)=>Math.hypot(c.x-stage.clientWidth/2,c.y-stage.clientHeight/2)<Math.hypot(best.x-stage.clientWidth/2,best.y-stage.clientHeight/2)?c:best,candidates[0]);const orientation=state.selected?byId(state.selected):centerCandidate.a;const placeName=regions.find(r=>r[0]===orientation.region)?.[1]||'Nearby sounds';
+ const centerCandidate=candidates.reduce((best,c)=>Math.hypot(c.x-width/2,c.y-height/2)<Math.hypot(best.x-width/2,best.y-height/2)?c:best,candidates[0]);const orientation=state.selected?byId(state.selected):centerCandidate.a;const placeName=regions.find(r=>r[0]===orientation.region)?.[1]||'Nearby sounds';
  $('#map-status').textContent=state.year==='Now'?(far?'Your listening, in a wider world':familiarity(orientation)>.5?'Around your current listening':`Exploring · ${placeName}`):`Your ${state.year==='Earlier'?'earlier':state.year} listening footprint`;
  $('#map-caption').textContent=state.year==='2024'?'You spent a lot of time around here in Fall 2024.':state.year==='2025'?'A familiar landscape. A different footprint in 2025.':state.year==='Earlier'?'Some sounds stay close, even after a little time away.':far?'Every region has more to hear. Choose a sound to move closer.':near?'A closer look. Tap an album to keep listening.':'';
 }
@@ -224,7 +306,7 @@ function zoomTo(scale,x,y,smooth=true){
   const worldX=(groundX-state.map.x)/old,worldY=(groundY-state.map.y)/old;
   state.map.scale=scale;
   centerMap(stage,worldX,worldY,x??stage.clientWidth/2,y??stage.clientHeight/2);
-  applyMap(smooth);
+  if(!smooth&&stage.requestMapMotion)stage.requestMapMotion(true);else applyMap(smooth);
 }
 function focusArtist(id,select=true,from=null){state.discoveryOrigin={kind:'territory',artistId:byId(id).artistId,fromArtistId:from?byId(from).artistId:null,year:state.year};journal.event('visited',{artistId:byId(id).artistId,from});id=byId(id).artistId;const a=byId(id),stage=$('#map-stage');if(!stage)return;state.focus=id;state.arrivedFrom=from;if(from)state.trail.push(from);state.map.scale=Math.max(.75,Math.min(1.2,state.map.scale));centerMap(stage,a.x,a.y,stage.clientWidth*(stage.clientWidth>700&&select?.34:.5),stage.clientHeight*(stage.clientWidth<768&&select?.30:.51));if(select)state.selected=id;updateSheet(false);applyMap(true);celebrateFocus(id);$('#map-search-results').hidden=true;$('#map-search').value=''}
 function updateSheet(updateMap=true){const focused=document.activeElement?.closest('.artist-sheet')?{action:document.activeElement.dataset.action,id:document.activeElement.dataset.id}:null;const root=$('#sheet-root');if(!root)return;const previousScroll=$('.artist-sheet',root)?.scrollTop||0;const changed=root.dataset.artist!==(state.selected||'');root.innerHTML=state.selected?sheet(byId(state.selected)):'';if(!changed&&$('.artist-sheet',root))$('.artist-sheet',root).scrollTop=previousScroll;root.dataset.artist=state.selected||'';root.classList.toggle('sheet-arriving',changed&&!!state.selected);$('#map-stage').classList.toggle('has-selection',!!state.selected);if(updateMap)applyMap();if(focused?.action)$(`[data-action="${focused.action}"][data-id="${focused.id}"]`,root)?.focus({preventScroll:true})}

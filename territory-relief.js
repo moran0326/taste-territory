@@ -62,23 +62,31 @@ function makeGrid(product, footprints, period) {
   const cache=surfaces.get(footprints);
   if (cache.has(period)) return cache.get(period);
   const elevations=new Float32Array(columns*rows);
+  const strongest=new Float32Array(elevations.length);
   for (const artist of product.artists) {
     const weight=footprints.strength(artist.id,period);
     if (!weight) continue;
     const x=artist.x/product.world.width*(columns-1);
     const y=artist.y/product.world.height*(rows-1);
-    const radius=3.6+weight*3.3;
+    const record=footprints.record(artist.id,period);
+    // Distinct recordings per active day separates broad listening from repeating one record.
+    const variety=Math.min(1,Math.log1p(record.tracks.size/record.dates.size)/Math.log(5));
+    const radius=2.9+variety*4.1;
     const reach=Math.ceil(radius*3);
     for(let j=Math.max(0,Math.floor(y-reach));j<Math.min(rows,y+reach);j++){
       for(let i=Math.max(0,Math.floor(x-reach));i<Math.min(columns,x+reach);i++){
         const d=((x-i)/radius)**2+((y-j)/(radius*.87))**2;
-        elevations[j*columns+i]+=weight*Math.exp(-d*.65);
+        const index=j*columns+i;
+        const peak=weight*Math.exp(-d*.78);
+        elevations[index]+=peak;
+        strongest[index]=Math.max(strongest[index],peak);
       }
     }
   }
   for(let i=0;i<elevations.length;i++){
-    const h=1-Math.exp(-elevations[i]*.88);
-    elevations[i]=h**1.16;
+    const summit=strongest[i];
+    const saddle=1-Math.exp(-Math.max(0,elevations[i]-summit));
+    elevations[i]=Math.min(1,summit**1.14 + summit*.28*saddle);
   }
   const vertices=new Float32Array(columns*rows*5);
   for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
@@ -101,7 +109,7 @@ export function terrainElevation(product,footprints,period,x,y) {
   return (elevations[n]*(1-a)+elevations[n+1]*a)*(1-b)+(elevations[n+columns]*(1-a)+elevations[n+columns+1]*a)*b;
 }
 
-export function reliefHeight(scale) { return Math.min(166, scale*630); }
+export function reliefHeight(scale) { return Math.min(176, scale*685); }
 
 const vertexSource=`
 attribute vec3 ground;
@@ -144,13 +152,18 @@ void main(){
   float h=pow(elevation,.66);
   vec3 ink=mix(shadow,middle,smoothstep(0.,.59,h));
   ink=mix(ink,acid,smoothstep(.36,.91,h));
-  float rings=elevation*(18.+quality*10.);
+  float rings=elevation*(13.+quality*7.);
   float antialias=max(fwidth(rings),.018);
   float contour=1.-smoothstep(.03,.08+antialias,abs(fract(rings+.5)-.5));
   ink*=light;
-  ink+=contour*smoothstep(.045,.12,elevation)*.14;
+  float bands=floor(rings);
+  ink*=mix(.86,1.07,mod(bands,3.)*.5);
+  float bank=smoothstep(.20,.78,elevation);
+  ink+=contour*smoothstep(.045,.12,elevation)*mix(.08,.23,bank);
+  ink+=vec3(.11,.10,.24)*smoothstep(.025,.15,elevation)*(1.-smoothstep(.17,.35,elevation));
   float halftone=1.-smoothstep(.15,.36,length(fract(gl_FragCoord.xy/4.)-.5));
-  float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);
+  vec2 grit=fract(gl_FragCoord.xy*vec2(.06711,.00584));
+  float grain=fract(52.9829189*(grit.x+grit.y));
   ink+=grain*.035;
   ink-=halftone*.09*smoothstep(.04,.17,elevation);
   float ridge=exp(-pow(abs(bend-1.20)*1.65,2.));
@@ -182,30 +195,37 @@ function createRenderer(canvas) {
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const indices=new Uint16Array((columns-1)*(rows-1)*6);
-  let index=0;
-  for(let y=0;y<rows-1;y++)for(let x=0;x<columns-1;x++){
-    const a=y*columns+x,b=a+columns;
-    indices.set([a,b,a+1,a+1,b,b+1],index);index+=6;
-  }
-  const elements=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+  const meshes=[1,2,3].map(step=>{
+    const indices=[];
+    for(let y=0;y<rows-1;y+=step)for(let x=0;x<columns-1;x+=step){
+      const right=Math.min(columns-1,x+step),bottom=Math.min(rows-1,y+step);
+      const a=y*columns+x,b=bottom*columns+x,c=y*columns+right,d=bottom*columns+right;
+      indices.push(a,b,c,c,b,d);
+    }
+    const buffer=gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+    return {buffer,count:indices.length};
+  });
   const uniforms=Object.fromEntries(['size','offset','zoom','cosine','sine','shear','height','peel','radius','layer','folded','thickness','old','quality'].map(name=>[name,gl.getUniformLocation(program,name)]));
   const attributes=['ground','slope'].map(name=>gl.getAttribLocation(program,name));
   attributes.forEach(i=>gl.enableVertexAttribArray(i));
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
-  return {gl,uniforms,attributes,indices,buffers:new Map()};
+  return {gl,uniforms,attributes,meshes,buffers:new Map()};
 }
 
-export function drawTerrain(canvas,product,footprints,view,camera,period,comparison,peel){
+export function drawTerrain(canvas,product,footprints,view,camera,period,comparison,peel,moving=false){
   if(typeof WebGLRenderingContext==='undefined')return false;
   if(!renderers.has(canvas)){
     try{renderers.set(canvas,createRenderer(canvas));}catch(error){console.error(error);renderers.set(canvas,null);}
   }
   const renderer=renderers.get(canvas);
   if(!renderer)return false;
-  const {gl,uniforms:u,attributes,indices,buffers}=renderer;
-  const ratio=Math.min(1.75,globalThis.devicePixelRatio||1);
+  const {gl,uniforms:u,attributes,meshes,buffers}=renderer;
+  const pixelBudget=moving?780000:1750000;
+  const ratio=Math.min(moving?1:1.55,globalThis.devicePixelRatio||1,Math.sqrt(pixelBudget/(view.width*view.height)));
+  const mesh=meshes[moving?(camera.scale<.5?2:1):(camera.scale<.38?1:0)];
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.buffer);
   const width=Math.max(1,Math.round(view.width*ratio)),height=Math.max(1,Math.round(view.height*ratio));
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
   gl.viewport(0,0,width,height);
@@ -223,7 +243,7 @@ export function drawTerrain(canvas,product,footprints,view,camera,period,compari
     gl.vertexAttribPointer(attributes[0],3,gl.FLOAT,false,20,0);
     gl.vertexAttribPointer(attributes[1],2,gl.FLOAT,false,20,12);
     gl.uniform1f(u.old,old);gl.uniform1f(u.folded,folded);gl.uniform1f(u.layer,layer);gl.uniform1f(u.thickness,thickness);
-    gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+    gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);
   }
   if(peel>0){
     draw(comparison,1,0,-15,0);
